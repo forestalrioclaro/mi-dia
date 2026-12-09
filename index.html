@@ -1514,8 +1514,17 @@ function addTask(title){
   commit();
   const add = document.getElementById("addInput"); if (add) add.focus();
 }
-function toggleTask(id){
+async function toggleTask(id){
   const t = byId(id); if (!t) return;
+  // Para completar una tarea, sus pasos deben estar hechos
+  if (!t.done){
+    const pend = t.steps.filter(s => !s.done);
+    if (pend.length){
+      const ok = await confirmBox("“" + t.title + "” tiene " + pend.length + (pend.length === 1 ? " paso pendiente: " : " pasos pendientes: ") + pend.map(s => s.title).join(", ") + (pend.length === 1 ? ". ¿Lo diste por hecho?" : ". ¿Los diste por hechos?"), "Sí, completar todo");
+      if (!ok){ openTask(id); toast("Marca los pasos pendientes y vuelve a completar la tarea."); return; }
+      t.steps.forEach(s => s.done = true);
+    }
+  }
   t.done = !t.done;
   t.completedAt = t.done ? Date.now() : 0;
   if (t.done){ t.doing = false; t.paused = false; t.pauseReason = ""; t.pausedAt = ""; }
